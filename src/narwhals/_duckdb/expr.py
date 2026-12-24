@@ -252,7 +252,10 @@ class DuckDBExpr(SQLExpr["DuckDBLazyFrame", "Expression"]):
         return self._with_elementwise(lambda expr: F("isfinite", expr))
 
     def is_in(self, other: Sequence[Any]) -> Self:
-        return self._with_elementwise(lambda expr: F("contains", lit(list(other)), expr))
+        # `contains([], NULL)` is false in DuckDB, not null.
+        return self._with_elementwise(
+            lambda expr: when(expr.isnotnull(), F("contains", lit(list(other)), expr))
+        )
 
     def fill_null(
         self, value: Self | None, strategy: FillNullStrategy | None, limit: int | None

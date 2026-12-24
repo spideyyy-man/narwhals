@@ -99,6 +99,21 @@ def test_filter_is_in_with_null(constructor: Constructor) -> None:
     assert_equal_data(result, expected)
 
 
+def test_filter_is_in_empty_list_with_null(constructor: Constructor) -> None:
+    # `is_in([])` must be null for null values, else `~is_in([])` keeps them.
+    data_with_null = {"a": [1, 2, None, 4]}
+    df = nw.from_native(constructor(data_with_null))
+    result = df.filter(~nw.col("a").is_in([]))
+
+    expected: dict[str, list[Any]]
+    if any(constructor is c for c in NON_NULLABLE_CONSTRUCTORS):
+        expected = {"a": [1, 2, None, 4]}
+    else:
+        expected = {"a": [1, 2, 4]}
+
+    assert_equal_data(result, expected)
+
+
 def test_expr_is_in_with_null_in_other(constructor: Constructor) -> None:
     # https://github.com/narwhals-dev/narwhals/issues/3851
     # A `None` in `other` shouldn't match anything (not even a null `a`), and
